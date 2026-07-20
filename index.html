@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Найди свою программу — Pulse AI-тренер</title>
+<style>
+  :root {
+    --primary: #7B61FF;
+    --bg: #FFD93D;
+    --text: #1A1A2E;
+    --accent: #FF6B6B;
+    --gray: #FFF3C4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--gray);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .screen {
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h1 {
+    font-size: 26px;
+    line-height: 1.3;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    font-size: 16px;
+    color: #6B6B80;
+    margin-bottom: 28px;
+    line-height: 1.5;
+  }
+
+  .question {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .option {
+    background: var(--gray);
+    border: 2px solid transparent;
+    border-radius: 14px;
+    padding: 16px 18px;
+    font-size: 16px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: var(--text);
+  }
+
+  .option:hover {
+    border-color: var(--primary);
+    background: #EFEBFF;
+  }
+
+  .option:active {
+    transform: scale(0.98);
+  }
+
+  .result-card {
+    background: var(--gray);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .result-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .result-desc {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #444458;
+  }
+
+  .preview {
+    filter: blur(5px);
+    user-select: none;
+    pointer-events: none;
+    background: var(--gray);
+    border-radius: 14px;
+    padding: 16px;
+    margin: 20px 0;
+    font-size: 14px;
+    color: #888;
+  }
+
+  .btn {
+    width: 100%;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 16px;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn:hover { opacity: 0.9; }
+  .btn:active { transform: scale(0.98); }
+
+  input[type="email"], input[type="text"] {
+    width: 100%;
+    padding: 16px;
+    border: 2px solid var(--gray);
+    border-radius: 14px;
+    font-size: 16px;
+    margin-bottom: 14px;
+    background: var(--gray);
+    color: var(--text);
+  }
+
+  input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: white;
+  }
+
+  .disclaimer {
+    font-size: 13px;
+    color: #999;
+    margin-top: 14px;
+    line-height: 1.5;
+  }
+
+  .thankyou-icon {
+    font-size: 56px;
+    margin-bottom: 16px;
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-top: 16px;
+    font-size: 14px;
+    color: #999;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- Intro / Q1 -->
+  <div class="screen active" id="screen-intro">
+    <h1>🎯 Найди свою программу за 60 секунд</h1>
+    <p class="subtitle">Четыре коротких вопроса — и увидишь, с чего начать именно тебе. Никакой регистрации, просто ответь честно.</p>
+    <div class="question">Что тебя привело сюда?</div>
+    <div class="options">
+      <button class="option" onclick="answer('goal','lose_weight')">🔥 Хочу похудеть</button>
+      <button class="option" onclick="answer('goal','get_fit')">💪 Хочу набрать форму и стать сильнее</button>
+      <button class="option" onclick="answer('goal','move_more')">🚶 Просто хочу больше двигаться</button>
+      <button class="option" onclick="answer('goal','returning')">🔄 Возвращаюсь после паузы</button>
+    </div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="screen" id="screen-q2">
+    <div class="question">Как давно ты тренируешься (или тренировалась)?</div>
+    <div class="options">
+      <button class="option" onclick="answer('level','beginner')">🌱 Только начинаю</button>
+      <button class="option" onclick="answer('level','dropped')">⏸️ Занималась раньше, но забросила</button>
+      <button class="option" onclick="answer('level','sometimes')">🗓️ Тренируюсь время от времени</button>
+      <button class="option" onclick="answer('level','regular')">⚡ Тренируюсь регулярно</button>
+    </div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="screen" id="screen-q3">
+    <div class="question">Где тебе удобнее заниматься?</div>
+    <div class="options">
+      <button class="option" onclick="answer('place','home')">🏠 Дома</button>
+      <button class="option" onclick="answer('place','gym')">🏋️ В зале</button>
+      <button class="option" onclick="answer('place','both')">🔀 И там, и там — как получится</button>
+    </div>
+  </div>
+
+  <!-- Q4 -->
+  <div class="screen" id="screen-q4">
+    <div class="question">Сколько времени готова выделять на тренировку?</div>
+    <div class="options">
+      <button class="option" onclick="answer('time','15')">⏱️ 15 минут — и хватит</button>
+      <button class="option" onclick="answer('time','30')">⏲️ 30 минут</button>
+      <button class="option" onclick="answer('time','45')">⏰ 45 минут и больше</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="screen" id="screen-result">
+    <h1>✨ Твоя программа:</h1>
+    <div class="result-card">
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-desc" id="resultDesc"></div>
+    </div>
+    <div class="preview">
+      🔒 Упражнение 1: Приседания с собственным весом<br>
+      🔒 Упражнение 2: Планка<br>
+      🔒 Упражнение 3: Выпады
+    </div>
+    <button class="btn" onclick="showScreen('email')">Получить полную программу →</button>
+  </div>
+
+  <!-- Email -->
+  <div class="screen" id="screen-email">
+    <h1>📬 Ещё один шаг — и программа твоя</h1>
+    <p class="subtitle">Оставь почту, и мы пришлём полный план + сообщим первой, когда выйдет AI-тренер в мае.</p>
+    <form id="emailForm" action="https://formspree.io/f/xwvgoppp" method="POST">
+      <input type="text" name="name" placeholder="Имя">
+      <input type="email" name="email" placeholder="твой@email.com" required>
+      <input type="hidden" name="program" id="programField">
+      <button type="submit" class="btn">Прислать мне программу</button>
+    </form>
+    <p class="disclaimer">Никакого спама — только программа и, если захочешь, новости о запуске AI-тренера. Отписаться можно в любой момент.</p>
+  </div>
+
+  <!-- Thank you -->
+  <div class="screen" id="screen-thanks">
+    <div class="thankyou-icon">🎉</div>
+    <h1>Готово — программа уже летит к тебе</h1>
+    <p class="subtitle">Проверь почту, письмо придёт в ближайшие пару минут.</p>
+    <p class="subtitle">Пока ждёшь — можешь установить Pulse и посмотреть, как это работает уже сейчас. А когда в мае выйдет AI-тренер — мы напишем тебе первой. 💜</p>
+    <button class="btn" onclick="window.open('https://apps.apple.com','_blank')">📲 Установить Pulse</button>
+  </div>
+
+</div>
+
+<script>
+  const answers = { goal: null, level: null, place: null, time: null };
+  const steps = ['intro','q2','q3','q4','result'];
+
+  const programs = {
+    starter: {
+      title: "Старт без напряга",
+      desc: "Для тех, кто только начинает — никакого давления, никаких сложных упражнений с первого дня. Короткие тренировки дома, постепенное увеличение нагрузки, чтобы тело привыкало без стресса."
+    },
+    comeback: {
+      title: "Возвращение в форму",
+      desc: "Для тех, кто уже занимался и сделал паузу. Программа учитывает что тело помнит движение, но начинает бережно — без попытки «наверстать» сразу."
+    },
+    active: {
+      title: "Активный образ жизни",
+      desc: "Для тех, кому важнее просто больше двигаться, чем гнаться за конкретным результатом. Разнообразные короткие тренировки, которые легко встроить в день."
+    },
+    gym: {
+      title: "Зал без тренера",
+      desc: "Для тех, кто ходит в зал, но действует без чёткого плана. Структурированная программа с прогрессией нагрузки — то, чего обычно не хватает при самостоятельных тренировках."
+    },
+    home_shape: {
+      title: "Рельеф дома",
+      desc: "Для тех, кто хочет конкретный результат — похудеть или набрать форму — и делает это дома. Комбинация силовых и кардио-элементов под конкретную цель."
+    }
+  };
+
+  function answer(key, value) {
+    answers[key] = value;
+    const currentIndex = steps.findIndex(s => document.getElementById('screen-' + s).classList.contains('active'));
+    goToStep(currentIndex + 1);
+  }
+
+  function goToStep(index) {
+    if (index >= steps.length - 1) {
+      calculateResult();
+    }
+    steps.forEach((s, i) => {
+      document.getElementById('screen-' + s).classList.toggle('active', i === index);
+    });
+    const progress = Math.min(((index) / (steps.length - 1)) * 100, 100);
+    document.getElementById('progressFill').style.width = progress + '%';
+  }
+
+  function calculateResult() {
+    let key = 'home_shape';
+    if (answers.level === 'beginner') {
+      key = 'starter';
+    } else if (answers.goal === 'returning' || answers.level === 'dropped') {
+      key = 'comeback';
+    } else if (answers.goal === 'move_more') {
+      key = 'active';
+    } else if (answers.place === 'gym') {
+      key = 'gym';
+    }
+    const program = programs[key];
+    document.getElementById('resultTitle').textContent = program.title;
+    document.getElementById('resultDesc').textContent = program.desc;
+    document.getElementById('programField').value = program.title;
+  }
+
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+  }
+
+  document.getElementById('emailForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const form = this;
+    fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { 'Accept': 'application/json' }
+    })
+    .then(response => {
+      if (response.ok) {
+        showScreen('thanks');
+      } else {
+        alert('Что-то пошло не так при отправке. Попробуй ещё раз.');
+      }
+    })
+    .catch(() => {
+      alert('Не удалось отправить — проверь подключение к интернету.');
+    });
+  });
+</script>
+
+</body>
+</html>
